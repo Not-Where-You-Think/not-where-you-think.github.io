@@ -124,8 +124,18 @@ class Film {
     this.place = null;                                       // { k, dx, dy } in CSS pixels of the canvas
     this.raf = 0;
     this.onset = () => {};                                   // called when the screen's shape switches the frame set
+    this.held = false;                                       // no new frame is asked for while this is set (see hold)
+    this.kick = () => {};                                    // goes on with the frames still to load
     this.pick();
     this.fit();
+  }
+
+  // The frames load in the background from the moment the page opens.  While something else needs the connection
+  // (the film that plays further down the page), the loader waits: frames already asked for arrive, no new ones start.
+  hold(on) {
+    if (this.held === !!on) return;
+    this.held = !!on;
+    if (!this.held) this.kick();
   }
 
   // portrait screens get the tall framing
@@ -170,7 +180,7 @@ class Film {
       let firstDone = false;
       const next = () => {
         if (set !== this.setName) return;
-        while (active < 6 && i < order.length) {
+        while (!this.held && active < 6 && i < order.length) {
           const s = order[i++];
           const im = new Image();
           im.decoding = 'async';
@@ -188,6 +198,7 @@ class Film {
           im.src = this.url(s);
         }
       };
+      this.kick = next;
       next();
     });
   }
@@ -2167,6 +2178,10 @@ function initWatch(man, base) {
   if (!video || !screen || !man) return;
   const D = man.seconds;
   let started = false, dead = false;                         // dead: the film cannot play here; nothing else starts in the frame
+  let warm = () => {};                                       // fetches the captions once the film has started (set where the captions are set up)
+  let shifting = null;                                       // the film's place while the smaller file takes over (see downshift)
+  let shifted = false;                                       // the smaller file has taken over once; it does not happen again
+  let settle = () => {};                                     // ends a change of file that is under way (set by downshift)
 
   // The visitor has asked the browser to save data.  That switch is the only word about the connection the page
   // listens to: a browser's rating of the connection (effectiveType, downlink) changes from one minute to the next on
@@ -2192,6 +2207,7 @@ function initWatch(man, base) {
     if (play) play.hidden = true;
     video.controls = true;
     video.removeAttribute('tabindex');
+    warm();
     screen.classList.add('started', 'settling');
     // The second click of a double click would land on the film, whose own controls read it as "pause": for a
     // moment the film takes no clicks, and a press on the frame does not take the focus from it either.
@@ -2207,6 +2223,7 @@ function initWatch(man, base) {
     dead = true;
     endTeaser();
     if (play) play.hidden = true;
+    settle();
     if (fail) {
       fail.textContent = playable() ? 'The film did not load. Reload the page to try again.' : 'This browser cannot play the film.';
       fail.hidden = false;
@@ -2238,11 +2255,105 @@ function initWatch(man, base) {
   video.addEventListener('play', begin);
   video.addEventListener('error', failed);
   // A <source> also reports an error when it is passed over: the smaller file on a wide screen, whose media condition
-  // does not hold.  That is no failure.
-  for (const s of video.querySelectorAll('source')) {
-    s.addEventListener('error', () => { if (!s.media || matchMedia(s.media).matches) failed(); });
-  }
+  // does not hold.  That is no failure.  Nor is the error of a file that did not arrive while another <source> is
+  // still to come: the browser goes on to that one, and only the last one's error says that the film cannot load.
+  const fits = (s) => !s.media || matchMedia(s.media).matches;
+  const sources = [...video.querySelectorAll('source')];
+  sources.forEach((s, i) => {
+    s.addEventListener('error', () => { if (fits(s) && !sources.slice(i + 1).some(fits)) failed(); });
+  });
   video.addEventListener('playing', () => { dead = false; if (fail) fail.hidden = true; });           // it arrived after all
+
+  // ---- a connection too slow for the larger file.  When the film has had to stop and wait twice while it was simply
+  // playing, or once for three seconds, the smaller file takes over at the same place.  It does so once; the film
+  // does not go back to the larger file.  A wait that the visitor's own seek brings (the scrubber, a part of the
+  // reel) is the seek's and does not count: neither while the seek lasts nor in the three seconds after it.
+  // A stop is one when the film has really stood still: a quarter of a second after the browser said "waiting" the
+  // film is no further.  The browser's word alone is not taken for it (not every "waiting" is a stop), nor is its
+  // silence (not every browser says "playing" when the film goes on).
+  const onSmall = () => shifted || !small || !man.video_small || video.currentSrc.endsWith(man.video_small);
+  let played = !video.paused && video.currentTime > 0, stalls = 0, lastSeek = -1e9, slow = 0;     // played: it has shown a moving picture once
+  const downshift = () => {
+    clearTimeout(slow);
+    if (onSmall() || shifting !== null || video.paused || video.ended) return;
+    const t = video.currentTime, rate = video.playbackRate, poster = video.getAttribute('poster');
+    shifting = t;
+    shifted = true;
+    // The picture of this moment stays in the frame while the other file starts.  It is kept twice.  As the film's
+    // poster: a browser shows the poster until the new file has a picture of its own, in full screen too.  And under
+    // the film, whose own background is clear for that time: there it shows wherever a browser paints neither the
+    // poster nor a picture (one that drops the poster as soon as it knows the new file's size).  Where the picture
+    // cannot be read out to be a poster (a page opened from disk), it is laid over the film instead.
+    let hold = null;
+    try {
+      hold = document.createElement('canvas');
+      hold.width = video.videoWidth;
+      hold.height = video.videoHeight;
+      hold.getContext('2d').drawImage(video, 0, 0, hold.width, hold.height);
+      hold.className = 'screen-hold';
+      hold.setAttribute('aria-hidden', 'true');
+      let under = true;
+      try { video.poster = hold.toDataURL('image/jpeg', 0.86); } catch { video.removeAttribute('poster'); under = false; }
+      screen.insertBefore(hold, under ? video : video.nextSibling);
+    } catch { hold = null; video.removeAttribute('poster'); }
+    screen.classList.add('shifting');
+    // The picture stands still for some seconds: the frame says why.
+    const note = el('p', 'screen-shift', 'Slow connection: switching to lower quality');
+    note.setAttribute('role', 'status');
+    screen.append(note);
+    // Both go when the other file has a picture of its own at that place.  If the visitor pauses meanwhile, nothing
+    // more arrives (a browser fetches when it plays): the kept picture is the right one to show, and the note goes
+    // for as long as the film is paused, since it is the pause now that keeps the picture still.
+    const there = ['seeked', 'loadeddata', 'canplay', 'playing'];
+    let watch = 0;
+    const quiet = () => { note.hidden = video.paused; };
+    const done = () => {
+      if (shifting === null) return;
+      if (hold) hold.remove();
+      hold = null;
+      screen.classList.remove('shifting');
+      note.remove();
+      shifting = null;
+      settle = () => {};
+      clearInterval(watch);
+      for (const ev of there) video.removeEventListener(ev, arrived);
+      for (const ev of ['pause', 'play']) video.removeEventListener(ev, quiet);
+      // the page's own poster again: it shows should the film ever stand without a picture (it did not load after all)
+      if (poster !== null) video.setAttribute('poster', poster); else video.removeAttribute('poster');
+    };
+    for (const ev of ['pause', 'play']) video.addEventListener(ev, quiet);
+    settle = done;                                           // also when the film turns out not to load
+    const arrived = () => { if (video.error || (!video.seeking && video.readyState >= 2)) done(); };
+    for (const ev of there) video.addEventListener(ev, arrived);
+    watch = setInterval(arrived, 1000);                      // should one of those events be missed
+    small.removeAttribute('media');                          // the smaller file now is the first that fits
+    video.load();
+    if (video.playbackRate !== rate) video.playbackRate = rate;       // load() puts the speed back to normal; the visitor's choice stays
+    seek(t);
+    // Should the browser not let the film play on by itself, it stands paused on the kept picture, and the note
+    // must not say that something is under way: the visitor's own press on play goes on with it.
+    const p = video.play();
+    if (p && p.catch) p.catch(quiet);
+  };
+  for (const ev of ['seeking', 'seeked']) video.addEventListener(ev, () => {
+    lastSeek = performance.now();
+    clearTimeout(slow);
+    if (shifting !== null && video.readyState >= 1) shifting = video.currentTime;       // the visitor seeks while the files change: that place now
+  });
+  video.addEventListener('playing', () => { played = true; clearTimeout(slow); });
+  for (const ev of ['pause', 'ended', 'emptied']) video.addEventListener(ev, () => clearTimeout(slow));
+  const stuck = (at) => !video.paused && !video.ended && !video.seeking && video.currentTime - at < 0.05;
+  video.addEventListener('waiting', () => {
+    if (!played || onSmall() || shifting !== null || video.seeking || performance.now() - lastSeek < 3000) return;
+    const at = video.currentTime;
+    clearTimeout(slow);
+    slow = setTimeout(() => {
+      if (!stuck(at)) return;
+      stalls += 1;
+      if (stalls >= 2) downshift();
+      else slow = setTimeout(() => { if (stuck(at)) downshift(); }, 2750);
+    }, 250);
+  });
 
   // The visitor may have started the film with the browser's own controls before this script ran (a slow
   // connection): then it is theirs already, and neither the button nor the silent cut goes over it.
@@ -2307,7 +2418,7 @@ function initWatch(man, base) {
     now.setAttribute('aria-hidden', 'true');
     reel.prepend(list, now);
     const place = () => {
-      const t = video.currentTime || 0;
+      const t = shifting !== null ? shifting : (video.currentTime || 0);          // while the files change, the place it had
       reel.style.setProperty('--at', String(Math.max(0, Math.min(1, t / D))));
       const k = started ? parts.findIndex((p) => t >= p.t && t < p.end) : -1;
       buttons.forEach((b, i) => { if (i === k) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
@@ -2339,10 +2450,15 @@ function initWatch(man, base) {
         cc.setAttribute('aria-pressed', on ? 'true' : 'false');
         if (state) state.textContent = on ? 'on' : 'off';
       };
-      cc.addEventListener('click', () => { track.mode = track.mode === 'showing' ? 'disabled' : 'showing'; sync(); });
+      // off is "hidden", not "disabled": the captions stay loaded, so the switch answers at once
+      cc.addEventListener('click', () => { track.mode = track.mode === 'showing' ? 'hidden' : 'showing'; sync(); });
       video.textTracks.addEventListener('change', sync);
       sync();
       cc.hidden = false;
+      // The caption file is a few kilobytes.  It is fetched when the visitor starts the film, not when the captions
+      // are first switched on: on a slow connection it would then wait behind the film's own download.
+      warm = () => { if (track.mode === 'disabled') track.mode = 'hidden'; };
+      if (started) warm();
     }
   }
 }
@@ -2350,7 +2466,7 @@ return {initWatch};
 })();
 const __m_main = (() => {
 // Boot: data, links from the one config file, then each scene.
-const { $, $$, loadJSON } = __m_util;
+const { $, $$, loadJSON, onVisible } = __m_util;
 const { Film } = __m_film;
 const { initHero } = __m_hero;
 const { initPush } = __m_push;
@@ -2390,6 +2506,16 @@ async function boot() {
   const watch = films.feature           // the film: its reel takes room, so a link to a scene below waits for it too
     ? loadJSON(`assets/film/${films.feature}`).then((man) => initWatch(man, 'assets/film/feature')).catch((e) => { console.error(e); })
     : null;
+  // The hero's frames load in the background, six at a time, for some megabytes.  While the film further down plays
+  // they would take part of the connection from it: on a slow one the film starts late and stops to wait.  So they
+  // wait for the film, unless the hero itself is on screen.
+  const feature = $('#film-video'), heroBox = $('#top');
+  if (feature && heroBox) {
+    let heroSeen = true;
+    const share = () => film.hold(!feature.paused && !feature.ended && !heroSeen);
+    onVisible(heroBox, (vis) => { heroSeen = vis; share(); });
+    for (const ev of ['play', 'pause', 'ended', 'emptied']) feature.addEventListener(ev, share);
+  }
   const state = { ki: 8, listeners: [] };          // the push time is shared by the two scenes that move it (index into sweep.k)
   state.set = (ki, from) => { if (ki === state.ki) return; state.ki = ki; state.listeners.forEach((f) => f(ki, from)); };
   const opt = (name) => (films[name] ? loadJSON(`assets/film/${films[name]}`) : null);
