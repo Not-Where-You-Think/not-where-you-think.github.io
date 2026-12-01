@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Not Where You Think: Which Steps Matter to Robot Policies</title>
+<meta name="description" content="A push costs vision-language-action models and world action models the most during the approach before contact, not at the grasp: measured on eight task suites from four benchmarks.">
+<meta name="theme-color" content="#000000">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Not Where You Think: Which Steps Matter to Robot Policies">
+<meta property="og:description" content="A push costs robot policies the most during the approach before contact, not at the grasp.">
+<meta property="og:url" content="https://not-where-you-think.github.io/">
+<meta property="og:image" content="https://not-where-you-think.github.io/assets/img/og.jpg">
+<link rel="canonical" href="https://not-where-you-think.github.io/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/img/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/img/touch-icon.png">
+<!-- the text face is fetched early; not from disk (file://), where a browser refuses that request -->
+<script>if(location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend",'<link rel="preload" href="assets/fonts/Archivo-var-latin.woff2" as="font" type="font/woff2" crossorigin>')</script>
+<link rel="stylesheet" href="assets/css/site.css">
+<noscript><style>
+  .sr-only{position:static;width:auto;height:auto;margin:20px 0;clip:auto;white-space:normal;overflow:auto}
+  .sr-only table{border-collapse:collapse}
+  .sr-only th,.sr-only td{padding:6px 14px 6px 0;text-align:left;border-bottom:1px solid #2a2826;font-weight:500}
+  #hero-ask,.hero-actions,#hero-stage,.chips,.sweep,.push-read,.star,.pol,.suites,.fix,.dots,.wall-fig,.takes,.fwall,.runs,.bound,.part-vis,.score,.perpol svg,.tests-fig,.retrain svg{display:none !important}
+  #hero-answer[hidden]{display:block !important}
+  #push .scene-head p,#real-key{display:none}
+  .plain{margin-top:22px;font-size:20px;max-width:30em;color:#f2efe9}
+  .part,.tests-grid,.origins{grid-template-columns:minmax(0,1fr) !important}
+</style></noscript>
+</head>
+<body>
+<a class="skip" href="#push">Skip to the measurements</a>
+
+<header class="top over-film">
+  <a class="mark" href="#top" aria-label="Not Where You Think, top of the page">
+    <svg viewBox="0 0 50 6" width="50" height="6" aria-hidden="true"><rect width="10" height="6" fill="#6f6d68"/><rect x="10" width="10" height="6" fill="#eb6834"/><rect x="20" width="10" height="6" fill="#2a78d6"/><rect x="30" width="10" height="6" fill="#a65d9a"/><rect x="40" width="10" height="6" fill="#1baf7a"/></svg>
+  </a>
+  <nav aria-label="Paper, code and video">
+    <a data-link="paper" href="#reproduce">Paper</a>
+    <a data-link="code" href="https://github.com/FlowerNeverFade/Not-Where-You-Think" rel="noopener">Code</a>
+    <a data-link="video" href="#reproduce">Video</a>
+  </nav>
+</header>
+
+<main>
+
+<!-- ============================================================ hero -->
+<section class="hero" id="top" aria-labelledby="title">
+  <div class="film" id="hero-film">
+    <img class="film-poster" src="assets/film/hero/poster.jpg" alt="Seen from above: a robot arm reaches for a soup can among groceries on a table, in simulation.">
+    <canvas aria-hidden="true"></canvas>
+  </div>
+  <div class="hero-shade" aria-hidden="true"></div>
+
+  <div class="hero-copy">
+    <h1 id="title"><span>Not where</span> <span>you think</span></h1>
+    <p class="hero-sub">Which steps matter to robot policies</p>
+    <p class="hero-ask" id="hero-ask">One brief horizontal push moves a robot&rsquo;s hand about 4&nbsp;cm. Pick the moment where that costs the most success.</p>
+    <p class="hero-answer" id="hero-answer" hidden>It costs the most during the approach before contact, not at the grasp.</p>
+  </div>
+  <p class="byline">Haoyun&nbsp;Yang, Ziheng&nbsp;Huang, Ruixi&nbsp;Zhou, Junhao&nbsp;Wu, Xueyang&nbsp;Zhou, Yi&nbsp;Ding, Yongchao&nbsp;Chen</p>
+
+  <div class="hero-stage" id="hero-stage">
+    <div class="cols" id="hero-cols" aria-hidden="true"></div>
+    <div class="ruler" id="hero-ruler" role="slider" tabindex="0" aria-label="Moment of the episode" aria-valuemin="0" aria-valuemax="9.95" aria-valuenow="0" aria-valuetext="0.00 seconds">
+      <svg aria-hidden="true"></svg>
+      <div class="playhead" aria-hidden="true"><i class="knob"></i><span class="playhead-time" id="hero-time">0.00 s</span></div>
+      <div class="guess" id="hero-guess" aria-hidden="true" hidden><span>your pick</span></div>
+    </div>
+    <div class="hero-actions">
+      <button type="button" class="btn" id="hero-pick">Push here</button>
+      <button type="button" class="link" id="hero-show">Show the answer</button>
+      <a class="link" id="hero-next" href="#push" hidden>Move the push yourself</a>
+      <p class="hero-unit" id="hero-credit">One episode of OpenVLA-OFT on LIBERO-Long, in simulation.</p>
+      <p class="hero-unit" id="hero-unit" hidden>Success lost to one push, in percentage points (pp). Six policies, ten LIBERO-Long tasks.</p>
+    </div>
+  </div>
+
+  <!-- the answer, readable without scripts -->
+  <div class="sr-only"><table aria-label="Success lost to one horizontal push of about 4 cm, by phase (percentage points; six policies, LIBERO-Long)">
+    <tr><th>Free motion</th><th>Approach</th><th>Grasp</th><th>Carry</th><th>Release</th></tr>
+    <tr><td>7.6</td><td>34.1</td><td>13.6</td><td>no pushes made</td><td>7.3</td></tr>
+  </table></div>
+</section>
+
+<!-- ============================================================ move the push -->
+<section class="scene push" id="push" aria-labelledby="push-h">
+  <p class="chapter"><b>Breaking</b><span>what an error costs</span></p>
+  <div class="push-top">
+    <div class="scene-head">
+      <h2 id="push-h">Move the push.</h2>
+      <p>Drag the start of the push. The cost rises before contact and falls at it.</p>
+    </div>
+    <div class="push-read">
+      <div class="big" aria-live="polite"><span class="big-num" id="push-num">31.3</span><span class="big-unit">pp</span></div>
+      <p class="big-cap">of success lost when the push starts <span id="push-when">0.7 s before</span> the gripper closes</p>
+      <p class="big-pop" id="push-pop">Four vision-language-action models (VLAs), five LIBERO-Long tasks</p>
+    </div>
+  </div>
+
+  <noscript><p class="plain">For four vision-language-action models on five LIBERO-Long tasks, a push that starts 1.5&nbsp;s before the gripper closes costs 14.3&nbsp;pp of success; one that starts 0.7&nbsp;s before it costs 31.3&nbsp;pp; one at the closure, 12.5&nbsp;pp.</p></noscript>
+
+  <div class="chips" id="push-chips" role="group" aria-label="Policies">
+    <button type="button" class="chip" data-curve="vla4" aria-pressed="true">Four VLAs</button>
+    <button type="button" class="chip" data-curve="oft" aria-pressed="false">OpenVLA-OFT</button>
+    <button type="button" class="chip" data-curve="pi0" aria-pressed="false">π<sub>0</sub></button>
+    <button type="button" class="chip" data-curve="pi05" aria-pressed="false">π<sub>0.5</sub></button>
+    <button type="button" class="chip" data-curve="groot" aria-pressed="false">GR00T N1.7</button>
+    <button type="button" class="chip" data-curve="cosmos" aria-pressed="false">Cosmos Policy</button>
+    <button type="button" class="chip" data-curve="rynn" aria-pressed="false">RynnVLA-002</button>
+  </div>
+
+  <div class="sweep" id="sweep">
+    <svg id="sweep-svg" role="img" aria-label="Success lost by the start time of the push, from 1.5 seconds before the gripper closes to 0.3 seconds after."></svg>
+    <input class="sweep-range" id="sweep-range" type="range" min="0" max="18" step="1" value="8" aria-label="Start of the push, relative to the gripper closing" aria-valuetext="0.7 seconds before the gripper closes">
+  </div>
+
+  <figure class="clips" id="push-clips" hidden>
+    <div class="clips-grid" id="clips-grid"></div>
+    <svg class="clips-ruler" id="clips-ruler" aria-hidden="true"></svg>
+    <figcaption>One start of OpenVLA-OFT, pushed four ways at the time you chose. White outline: the hand of the same start without the push.</figcaption>
+  </figure>
+</section>
+
+<!-- ============================================================ across policies and benchmarks -->
+<section class="scene across" id="across" aria-labelledby="across-h">
+  <div class="scene-head">
+    <h2 id="across-h"><span>Not just one policy.</span> <span>Not just one benchmark.</span></h2>
+    <p>Breaking ran on eight task suites from four benchmarks. The released results hold 48,891 starts: saved states from which one unpushed and four pushed branches run.</p>
+  </div>
+
+  <figure class="wall-fig" id="wall-fig" hidden>
+    <div class="scenes" id="scenes"></div>
+    <figcaption>Each block is one task suite, with its number of starts over all the policies measured on it. The pictures are examples: unpushed episodes in simulation, ten at a time per suite. On the four LIBERO suites, one per task (OpenVLA-OFT); on RoboCasa, Cosmos Policy and GR00T&nbsp;N1.6; on RoboCasa365, π<sub>0</sub>, π<sub>0.5</sub> and GR00T&nbsp;N1.6; on SimplerEnv, GR00T&nbsp;N1.7 on a WidowX arm; on VLABench, π<sub>0</sub> and π<sub>0.5</sub>.</figcaption>
+  </figure>
+
+  <div class="across-grid">
+    <figure class="pol">
+      <figcaption>On LIBERO-Long, the approach is the most fragile phase in each of the six policies.</figcaption>
+      <div class="pol-grid" id="pol-grid"></div>
+      <p class="legend-row"><span><i style="background:var(--free)"></i>Free motion</span><span><i style="background:var(--approach)"></i>Approach</span><span><i style="background:var(--grasp)"></i>Grasp</span><span><i style="background:var(--release)"></i>Release</span><span class="unit">pp of success lost to one push</span></p>
+    </figure>
+    <figure class="suites">
+      <figcaption>Across eight task suites from four benchmarks, the approach costs significantly more than the grasp on six.</figcaption>
+      <svg id="suites-svg" role="img" aria-label="Success lost to a push during the approach and at the grasp, for eight task suites from four benchmarks."></svg>
+      <p class="legend-row" aria-hidden="true"><span><i class="dot" style="background:var(--approach)"></i>Approach</span><span><i class="dot" style="background:var(--grasp)"></i>Grasp</span><span><i class="solid"></i>significantly more</span><span><i class="dash"></i>not significant</span></p>
+    </figure>
+  </div>
+  <div class="sr-only"><table aria-label="Success lost to a push (percentage points), approach and grasp, by task suite">
+    <tr><th>Suite</th><th>Policies</th><th>Starts</th><th>Success without a push</th><th>Approach</th><th>Grasp</th><th>p</th></tr>
+    <tr><td>LIBERO-Long</td><td>six policies</td><td>11,254</td><td>91%</td><td>34.1</td><td>13.6</td><td>&lt;0.001</td></tr>
+    <tr><td>LIBERO-Spatial</td><td>six policies</td><td>9,213</td><td>98%</td><td>24.6</td><td>5.6</td><td>&lt;0.001</td></tr>
+    <tr><td>LIBERO-Object</td><td>six policies</td><td>11,202</td><td>97%</td><td>23.7</td><td>4.5</td><td>&lt;0.001</td></tr>
+    <tr><td>LIBERO-Goal</td><td>six policies</td><td>7,413</td><td>96%</td><td>26.2</td><td>5.2</td><td>&lt;0.001</td></tr>
+    <tr><td>RoboCasa</td><td>Cosmos Policy, GR00T N1.6</td><td>3,089</td><td>63%</td><td>12.6</td><td>9.3</td><td>0.21</td></tr>
+    <tr><td>RoboCasa365</td><td>π0, π0.5, GR00T N1.6</td><td>3,672</td><td>57%</td><td>7.4</td><td>4.8</td><td>0.013</td></tr>
+    <tr><td>SimplerEnv</td><td>GR00T N1.7</td><td>445</td><td>62%</td><td>8.1</td><td>4.4</td><td>0.43</td></tr>
+    <tr><td>VLABench</td><td>π0, π0.5</td><td>2,603</td><td>42%</td><td>18.6</td><td>6.4</td><td>&lt;0.001</td></tr>
+  </table></div>
+</section>
+
+<!-- ============================================================ real robot -->
+<section class="scene real" id="real" aria-labelledby="real-h">
+  <div class="scene-head">
+    <h2 id="real-h">On a real robot, too.</h2>
+    <p>π<sub>0.5</sub> on a bimanual Franka: four tasks, 288 rollouts, each with one of eight perturbations in one phase. <span id="real-key">Each dot is one rollout; rings failed.</span></p>
+  </div>
+  <div class="real-grid" id="real-grid">
+    <figure data-phase="approach" data-fail="16"><div class="dots"></div><figcaption><b>16</b> of 96 failed<span>perturbed during the approach</span></figcaption></figure>
+    <figure data-phase="grasp" data-fail="4"><div class="dots"></div><figcaption><b>4</b> of 96 failed<span>perturbed at the grasp</span></figcaption></figure>
+    <figure data-phase="carry" data-fail="10"><div class="dots"></div><figcaption><b>10</b> of 96 failed<span>perturbed while carrying</span></figcaption></figure>
+  </div>
+</section>
+
+<!-- ============================================================ why -->
+<section class="scene why" id="why" aria-labelledby="why-h">
+  <p class="chapter"><b>The cause</b><span>in the closed loop</span></p>
+  <div class="scene-head">
+    <h2 id="why-h"><span>The hand comes back slowly.</span> <span>The gripper closes anyway.</span></h2>
+    <p>An approach push costs the most because most of its offset is still there when the gripper closes.</p>
+  </div>
+
+  <div class="why-grid">
+    <figure class="star">
+      <canvas id="star" width="900" height="900" role="img" aria-label="Offsets of pushed hands from their unpushed hand, from the push to the moment the gripper closes. Pushed 0.7 seconds before the closure, most of the offset is still there when it closes."></canvas>
+      <div class="star-read" aria-hidden="true">
+        <span class="star-clock" id="star-clock">0.70 s</span>
+        <span class="star-cap" id="star-cap">until the gripper closes</span>
+      </div>
+      <div class="star-ctl">
+        <label for="star-range">Push starts <b id="star-when">0.7 s</b> before the closure</label>
+        <input class="rule" id="star-range" type="range" min="0" max="13" step="1" value="8">
+        <button type="button" class="link" id="star-replay">Replay</button>
+      </div>
+      <figcaption>Pushed hands of OpenVLA-OFT, each drawn from where it would be without the push (the centre): five LIBERO-Long tasks, 50 initial states, four directions. Rings: runs that fail although the unpushed run succeeds.</figcaption>
+    </figure>
+
+    <div class="why-text">
+      <p class="chain-pop">After a push, six policies on LIBERO-Long:</p>
+      <ol class="chain">
+        <li><b>17%</b><span>of the offset per control step (0.05&nbsp;s): what the policy commands back 1.0&ndash;1.2&nbsp;s before the closure.</span></li>
+        <li class="link-step">The hand follows the command slowly.</li>
+        <li><b>3.9%</b><span>of the offset per step: what the hand recovers, at most.</span></li>
+        <li class="link-step">The gripper closes once the hand looks close, without waiting for alignment.</li>
+        <li><b>94&ndash;98%</b><span>of an approach push&rsquo;s offset is still there when the gripper closes, where the policy first sees it 0.1&ndash;0.45&nbsp;s before the closure (median, every policy).</span></li>
+        <li><b>52%</b><span>of the pushed branches: how often this closure holds the object, against 95% without the push.</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ the loop: its parts and its equations -->
+<section class="scene loop" id="loop" aria-labelledby="loop-h">
+  <div class="scene-head">
+    <h2 id="loop-h">These parts combine into a model.</h2>
+    <p><b>No parameter is fitted to the offsets.</b> Each part of the closed loop is measured on its own, on LIBERO-Long.</p>
+  </div>
+
+  <div class="loop-grid">
+    <div class="loop-parts">
+      <figure class="seen" id="loop-seen">
+        <div class="seen-pair">
+          <div class="seen-pic" data-still="look">
+            <img src="assets/film/loop/look.webp" width="800" height="600" loading="lazy" alt="Seen from above, in simulation: a pushed gripper beside the white outline of the same gripper without the push, at the policy's next look.">
+            <svg aria-hidden="true"></svg>
+            <span class="seen-tag">The policy&rsquo;s next look</span>
+          </div>
+          <div class="seen-pic" data-still="close">
+            <img src="assets/film/loop/close.webp" width="800" height="600" loading="lazy" alt="The same run six control steps later, at the step where the unpushed gripper closes: the pushed gripper is still beside the outline.">
+            <svg aria-hidden="true"></svg>
+            <span class="seen-tag">The unpushed gripper closes</span>
+          </div>
+        </div>
+        <div class="seen-tau" aria-hidden="true"><span><i class="v">τ</i><sub>0</sub></span></div>
+        <figcaption>One start of OpenVLA-OFT, pushed 0.7&nbsp;s before the closure. White outline: the hand of the same start without the push. The offset <i class="v">d</i> is the lateral distance between the two hands; <i class="v">τ</i><sub>0</sub> is the time from the first picture to the second, 0.3&nbsp;s here.</figcaption>
+      </figure>
+
+      <ol class="parts" id="loop-parts">
+        <li class="part" data-part="hand">
+          <h3><b>Hand</b>: offset <i class="v">d</i></h3>
+          <div class="part-vis"><svg id="part-hand" role="img" aria-label="The model's hand during a push: four commanded steps, and the offset that grows until the policy's next query."></svg></div>
+          <div class="part-text">
+            <p>A push of size <i class="v">m</i> adds 5<i class="v">m</i>&nbsp;cm per step to the commanded shift, for four steps. The policy first sees the offset at its next query, <i class="v">τ</i><sub>0</sub> before the closure.</p>
+          </div>
+        </li>
+        <li class="part" data-part="policy">
+          <h3><b>Policy</b>: <i class="v">k</i>(<i class="v">τ</i>)<i class="v">d</i> per step</h3>
+          <div class="part-vis"><svg id="part-policy" role="img" aria-label="Commanded gain of the four VLAs by the time to the closure: it rises until about one second before the closure and falls in the last second."></svg></div>
+          <div class="part-text">
+            <p>From then on it commands <i class="v">k</i>(<i class="v">τ</i>)<i class="v">d</i> per step toward the unpushed path, and plans again after its <i class="v">e</i> executed actions.</p>
+            <p class="meas">The commanded gain rises to 0.17 per step 1.0&ndash;1.2&nbsp;s before the closure and is 0.10 in the last 0.2&nbsp;s (six policies). With the wrist image held at its frame before the push, the gain of the VLAs 0.8&ndash;1.2&nbsp;s before the closure falls from 0.19 to 0.02. <i class="v">e</i>&nbsp;=&nbsp;8 for OpenVLA-OFT and GR00T&nbsp;N1.7, 5 for π<sub>0</sub> and π<sub>0.5</sub>.</p>
+          </div>
+        </li>
+        <li class="part" data-part="controller">
+          <h3><b>Controller</b>: 26.5% per step</h3>
+          <div class="part-vis"><svg id="part-controller" role="img" aria-label="Share of a constant commanded step that the hand carries out in each control step: 12.6 percent in the first, 26.5 percent per step in steady motion."></svg></div>
+          <div class="part-text">
+            <p>The controller follows each commanded step with a lag.</p>
+            <p class="meas">It carries out 12.6% of a commanded step in the first control step and 26.5% per step in steady motion.</p>
+          </div>
+        </li>
+        <li class="part" data-part="contact">
+          <h3><b>Contact</b>: <i class="v">p</i>(<i class="v">τ</i>) held back</h3>
+          <div class="part-vis"><svg id="part-contact" role="img" aria-label="Share of queries where the hand touches the target, by the time to the closure: low until about 0.8 seconds before the closure, then rising to about half in the last 0.4 seconds."></svg></div>
+          <div class="part-text">
+            <p>A contact term holds back the realized shift in the share <i class="v">p</i>(<i class="v">τ</i>) of queries where the hand touches the target.</p>
+            <p class="meas">In the last 0.4&nbsp;s before the closure this happens in 48% of the queries. While it does, the hand carries out 3% of the commanded correction per step, against 12% without contact.</p>
+          </div>
+        </li>
+        <li class="part" data-part="closure">
+          <h3><b>Closure</b>: failure <i class="v">L</i>(<i class="v">d</i>)</h3>
+          <div class="part-vis"><svg id="part-closure" role="img" aria-label="Failure curves of the four VLAs: the probability that a pushed branch fails rises with the misalignment at the closure."></svg></div>
+          <div class="part-text">
+            <p>The model closes every branch at the unpushed time <i class="v">g</i>. A failure curve, fitted on free-motion pushes only, gives how often a branch fails with the offset that is left.</p>
+            <p class="meas">After an approach push the VLAs close a median of 3 to 7 steps after the unpushed branch. In single-query probes just before the closure, its timing follows the camera images, not the robot state: an image from 0.4&nbsp;s earlier withholds 32 to 93% of the VLAs&rsquo; closures, while a changed hand height in the robot state leaves 98 to 100% at the same step. With the object moved 3 to 4&nbsp;cm sideways, 68% of the closures of the six policies still happen.</p>
+          </div>
+        </li>
+      </ol>
+    </div>
+
+    <div class="eqs" id="loop-eqs">
+      <div class="eq" role="math" aria-label="Equation one. c t equals minus k of tau q, times one minus p of tau t, times d q, for q less than or equal to t, less than q plus e. d t plus one equals d t plus a c t plus b v t. v t plus one equals a prime c t plus b prime v t.">
+        <div class="eq-body" aria-hidden="true">
+          <div class="eq-line"><span class="t" data-part="policy contact"><i>c<sub>t</sub></i></span> = &minus;<span class="t" data-part="policy"><i>k</i>(<i>τ<sub>q</sub></i>)</span><span class="t" data-part="contact">(1&nbsp;&minus;&nbsp;<i>p</i>(<i>τ<sub>t</sub></i>))</span>&thinsp;<span class="t" data-part="hand"><i>d<sub>q</sub></i></span>,<span class="t cond" data-part="policy"><i>q</i>&nbsp;<svg class="gl" viewBox="0 0 12 14"><path d="M10.5 1.5 2 5.8l8.5 4.3M2 13h8.5"/></svg>&nbsp;<i>t</i>&nbsp;&lt;&nbsp;<i>q</i>&nbsp;+&nbsp;<i>e</i></span></div>
+          <div class="eq-line"><span class="t" data-part="hand"><i>d</i><sub><i>t</i>+1</sub> = <i>d<sub>t</sub></i></span> + <span class="t" data-part="controller"><i>a</i>&thinsp;<i>c<sub>t</sub></i> + <i>b</i>&thinsp;<i>v<sub>t</sub></i></span>,<span class="t cond" data-part="controller"><i>v</i><sub><i>t</i>+1</sub> = <i>a</i>&prime;<i>c<sub>t</sub></i> + <i>b</i>&prime;<i>v<sub>t</sub></i></span></div>
+        </div>
+        <span class="eq-no" aria-hidden="true">(1)</span>
+      </div>
+      <p class="eq-where"><i class="v">τ</i> is the time to the closure, <i class="v">d<sub>q</sub></i> the offset at the query <i class="v">q</i>, and <i class="v">e</i> the number of actions executed per query; <i class="v">q</i> runs over the queries from <i class="v">s</i>&nbsp;+&nbsp;<i class="v">e</i> on, after a push that starts at step <i class="v">s</i>. <i class="v">v<sub>t</sub></i> is the hand&rsquo;s velocity times the 0.05&nbsp;s step. <i class="v">a</i>&nbsp;=&nbsp;0.126, <i class="v">b</i>&nbsp;=&nbsp;0.542, <i class="v np">a</i>&prime;&nbsp;=&nbsp;0.203, <i class="v np">b</i>&prime;&nbsp;=&nbsp;0.210 follow from the controller.</p>
+
+      <div class="eq" role="math" aria-label="Equation two. r of tau equals alpha, times k of tau, times one minus p of tau.">
+        <div class="eq-body" aria-hidden="true">
+          <div class="eq-line"><i>r</i>(<i>τ</i>) = <span class="t" data-part="controller"><i>α</i></span>&thinsp;<span class="t" data-part="policy"><i>k</i>(<i>τ</i>)</span><span class="t" data-part="contact">(1&nbsp;&minus;&nbsp;<i>p</i>(<i>τ</i>))</span></div>
+        </div>
+        <span class="eq-no" aria-hidden="true">(2)</span>
+      </div>
+      <p class="eq-where">A constant command is carried out at <i class="v">α</i>&nbsp;=&nbsp;26.5% per step in steady motion, so between queries the hand removes about <i class="v">r</i>(<i class="v">τ</i>) of the offset per step. Measured, six policies: 3.9% per step 0.8&ndash;1.2&nbsp;s before the closure, 1.6% in the last 0.4&nbsp;s.</p>
+
+      <div class="eq" role="math" aria-label="Equation three. The probability of failure is about L of S of tau zero times d s plus e. The logit of L of d equals beta zero plus beta one d plus beta two d squared.">
+        <div class="eq-body" aria-hidden="true">
+          <div class="eq-line"><i>P</i>(fail)&nbsp;<svg class="gl wide" viewBox="0 0 14 12"><path d="M1.5 4.4c2-2.3 3.6-2.3 5.5-.9s3.5 1.4 5.5-.9M1.5 9.6c2-2.3 3.6-2.3 5.5-.9s3.5 1.4 5.5-.9"/></svg>&nbsp;<span class="t" data-part="closure"><i>L</i>(<i>S</i>(<i>τ</i><sub>0</sub>)</span>&thinsp;<span class="t" data-part="hand"><i>d</i><sub><i>s</i>+<i>e</i></sub></span><span class="t" data-part="closure">)</span></div>
+          <div class="eq-line"><span class="t" data-part="closure">logit&thinsp;<i>L</i>(<i>d</i>) = <i>β</i><sub>0</sub> + <i>β</i><sub>1</sub><i>d</i> + <i>β</i><sub>2</sub><i>d</i><sup>2</sup></span></div>
+        </div>
+        <span class="eq-no" aria-hidden="true">(3)</span>
+      </div>
+      <p class="eq-where">For a pushed branch whose unpushed branch succeeds. <i class="v">S</i>(<i class="v">τ</i><sub>0</sub>)&nbsp;=&nbsp;<i class="v">d<sub>g</sub></i>&#8239;/&#8239;<i class="v">d</i><sub><i class="v">s</i>+<i class="v">e</i></sub> is the share of the offset left when the gripper closes at the unpushed time <i class="v">g</i>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ the loop: the model against the runs -->
+<section class="scene run" id="loop-run" aria-labelledby="run-h">
+  <div class="scene-head">
+    <h2 id="run-h"><span>The model leaves 89.8%.</span> <span>The runs leave 91.5%.</span></h2>
+    <p>That is the share of the push offset still there when the gripper closes, for the four VLAs, where the policy first sees the offset 0.25 to 0.5&nbsp;s before the closure. The gain, the contact share and the controller are taken from their own measurements.</p>
+  </div>
+
+  <div class="run-grid">
+    <figure class="score" id="score" hidden>
+      <div class="chips" id="run-chips" role="group" aria-label="The policy whose loop is run">
+        <button type="button" class="chip" data-vla="oft" aria-pressed="true">OpenVLA-OFT</button>
+        <button type="button" class="chip" data-vla="pi0" aria-pressed="false">π<sub>0</sub></button>
+        <button type="button" class="chip" data-vla="pi05" aria-pressed="false">π<sub>0.5</sub></button>
+        <button type="button" class="chip" data-vla="groot" aria-pressed="false">GR00T N1.7</button>
+      </div>
+      <div class="score-plot" id="score-plot" role="slider" tabindex="0" aria-label="When the policy first sees the offset, relative to the closure" aria-valuemin="-3" aria-valuemax="-0.05" aria-valuenow="-0.3" aria-valuetext="first seen 0.30 seconds before the closure">
+        <div class="srow" id="srow-run">
+          <p class="srow-t"><b>Eq.&nbsp;(1), one control step at a time.</b> <span><i class="k stem"></i>offset <i class="v">d<sub>t</sub></i></span> <span><i class="k hollow"></i>commanded shift <i class="v">c<sub>t</sub></i></span> <span><i class="k dash"></i>offset without the contact term</span></p>
+          <svg aria-hidden="true"></svg>
+        </div>
+        <div class="srow" id="srow-left">
+          <p class="srow-t"><b>Share of the offset left at the closure, <i class="v">S</i>(<i class="v">τ</i><sub>0</sub>).</b> <span><i class="k dot"></i>measured, mean and 95% interval</span> <span>Model: <i class="k line"></i>four VLAs</span> <span><i class="k dash"></i>no contact term</span> <span><i class="k thin"></i>the chosen VLA</span> <span><i class="k ring"></i>the run above</span></p>
+          <svg aria-hidden="true"></svg>
+        </div>
+        <div class="srow" id="srow-fail">
+          <p class="srow-t"><b>Failure after the push.</b> <span><i class="k dot"></i>measured</span> <span><i class="k line"></i>model</span></p>
+          <svg aria-hidden="true"></svg>
+        </div>
+      </div>
+      <div class="score-ctl">
+        <p class="score-read" id="score-read">The push starts <b id="run-push">0.70&nbsp;s</b> before the closure; the policy first sees the offset <b id="run-look">0.30&nbsp;s</b> before it.</p>
+        <button type="button" class="link" id="run-replay">Replay</button>
+      </div>
+      <figcaption>Drag the moment at which the policy first sees the offset. Top: the model, computed here step by step with the measured gain of the chosen VLA, the contact share of the four VLAs and the controller, as shares of the offset first seen. Below: the measured branches of the four VLAs and the model, by that moment.</figcaption>
+    </figure>
+
+    <div class="run-side">
+      <figure class="perpol">
+        <figcaption>For the approach the model predicts 31.4% failure against 34.6% measured, and for each VLA it is within 5&nbsp;pp of the measured failure.</figcaption>
+        <svg id="perpol-svg" role="img" aria-label="Failure after an approach push for each of the four VLAs: measured, and from the model."></svg>
+      </figure>
+      <ul class="says">
+        <li><b>1.1&nbsp;pp</b><span>more for an approach push than for a grasp push that starts before the closure, once matched on the misalignment at the closure (<i>p</i>&nbsp;=&nbsp;0.57, six policies). In this account, what a push costs depends on how close to the closure its offset is first seen and how fast the loop removes it there, not on the phase it falls in.</span></li>
+      </ul>
+      <div class="limits">
+        <h3>How far it holds</h3>
+        <ul>
+          <li>It matches the measured share on average, not at each delay of the closure.</li>
+          <li>For pushes that start 0.5 to 0.3&nbsp;s before the closure, the runs of OpenVLA-OFT and π<sub>0.5</sub> fail up to 24.4 and 12.1&nbsp;pp less often than it gives.</li>
+          <li>Beyond the VLAs, with each world action model&rsquo;s own parameters, it gives 55.9% failure for the approach pushes of RynnVLA-002, against 54.9% measured. For Cosmos Policy it gives 15.1% against 25.0% and does not match.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="sr-only"><table aria-label="Failure after an approach push, measured and from the model (percent)">
+    <tr><th>Policy</th><th>Measured</th><th>Model</th></tr>
+    <tr><td>OpenVLA-OFT</td><td>40.0</td><td>40.1</td></tr>
+    <tr><td>π0</td><td>33.0</td><td>28.5</td></tr>
+    <tr><td>π0.5</td><td>23.3</td><td>19.7</td></tr>
+    <tr><td>GR00T N1.7</td><td>42.5</td><td>37.7</td></tr>
+    <tr><td>Four VLAs</td><td>34.6</td><td>31.4</td></tr>
+  </table></div>
+</section>
+
+<!-- ============================================================ the loop: tests and origins -->
+<section class="scene tests" id="loop-tests" aria-labelledby="tests-h">
+  <div class="scene-head">
+    <h2 id="tests-h"><span>Change one part of the loop.</span> <span>Refit nothing.</span></h2>
+    <p>For pushes that start 1.2&nbsp;s before the closure, with time to correct, or 0.6&nbsp;s before it, like an approach push.</p>
+  </div>
+  <div class="tests-grid">
+    <figure class="tests-fig">
+      <p class="legend-row" aria-hidden="true"><span><i class="dot full"></i><i class="dot open"></i>correction &times;2</span><span><i class="sq full"></i><i class="sq open"></i>stiffness &times;2, &times;4</span><span>Filled: push 1.2&nbsp;s before the closure. Open: 0.6&nbsp;s before.</span></p>
+      <svg id="tests-svg" role="img" aria-label="Change of the failure after the push when one part of the loop is changed: the closed-loop model against the measurement, twelve changes of OpenVLA-OFT and π0.5. Nine lie within 5 percentage points of the model or have a 95 percent interval that contains it."></svg>
+      <figcaption>Each point is one change of one part, for OpenVLA-OFT or π<sub>0.5</sub>: the commanded correction doubled, or a controller two or four times as stiff. Band: within 5&nbsp;pp of the model. Whiskers: 95% interval of the measurement.</figcaption>
+    </figure>
+    <ul class="chain says">
+      <li><b>9.0&nbsp;pp</b><span>less failure with the correction doubled when there is time to correct, against 1.0&nbsp;pp when there is not (<i>p</i>&nbsp;&lt;&nbsp;0.001 for the difference; OpenVLA-OFT, π<sub>0.5</sub> and RynnVLA-002), as the model predicts.</span></li>
+      <li><b>Nine of twelve</b><span>changes of OpenVLA-OFT and π<sub>0.5</sub> lie within 5&nbsp;pp of the model or have a 95% interval that contains it.</span></li>
+      <li><b>&minus;2.0&nbsp;pp</b><span>at both times for π<sub>0.5</sub> alone under the doubled correction: for π<sub>0.5</sub> the offset left at the closure does not decide the outcome as the account assumes.</span></li>
+      <li><b>0.8&ndash;4.7</b><span>points less of the offset left at the closure with the collisions between the fingers and the target switched off until the closure, against 6 to 14 in the model without the contact term (OpenVLA-OFT and π<sub>0.5</sub>). The contact term absorbs a slower response of the hand, not contact itself.</span></li>
+    </ul>
+  </div>
+  <div class="sr-only"><table aria-label="Change of the failure after the push when one part of the loop is changed (percentage points): model and measured">
+    <tr><th>Change</th><th>Policy</th><th>Push starts</th><th>Model</th><th>Measured</th></tr>
+    <tr><td>Correction doubled</td><td>OpenVLA-OFT</td><td>1.2 s before the closure</td><td>−13.3</td><td>−10.0</td></tr>
+    <tr><td>Correction doubled</td><td>OpenVLA-OFT</td><td>0.6 s</td><td>−5.0</td><td>+0.9</td></tr>
+    <tr><td>Correction doubled</td><td>π0.5</td><td>1.2 s</td><td>−5.8</td><td>−2.0</td></tr>
+    <tr><td>Correction doubled</td><td>π0.5</td><td>0.6 s</td><td>−3.5</td><td>−2.0</td></tr>
+    <tr><td>Controller twice as stiff</td><td>OpenVLA-OFT</td><td>1.2 s</td><td>+2.7</td><td>−5.4</td></tr>
+    <tr><td>Controller twice as stiff</td><td>OpenVLA-OFT</td><td>0.6 s</td><td>0.0</td><td>+2.0</td></tr>
+    <tr><td>Controller twice as stiff</td><td>π0.5</td><td>1.2 s</td><td>+0.3</td><td>−1.9</td></tr>
+    <tr><td>Controller twice as stiff</td><td>π0.5</td><td>0.6 s</td><td>−1.0</td><td>−4.1</td></tr>
+    <tr><td>Controller four times as stiff</td><td>OpenVLA-OFT</td><td>1.2 s</td><td>+4.6</td><td>0.0</td></tr>
+    <tr><td>Controller four times as stiff</td><td>OpenVLA-OFT</td><td>0.6 s</td><td>+1.3</td><td>+2.1</td></tr>
+    <tr><td>Controller four times as stiff</td><td>π0.5</td><td>1.2 s</td><td>+1.3</td><td>0.0</td></tr>
+    <tr><td>Controller four times as stiff</td><td>π0.5</td><td>0.6 s</td><td>−2.2</td><td>+4.8</td></tr>
+  </table></div>
+
+  <div class="origins">
+    <h3><span>The gain and the closure match the demonstrations.</span></h3>
+    <ul class="chain says">
+      <li><b>0.16&ndash;0.18</b><span>per step: what every policy commands 1.0&ndash;1.2&nbsp;s before the closure, about the demonstrators&rsquo; rate of convergence onto their grasp point (0.14 to 0.17 per step, from 1.6 to 0.8&nbsp;s before the closure). Like them, it closes while the hand still descends. This match is observed, not manipulated.</span></li>
+      <li><b>0.97</b><span>AUC: in the demonstrations the height above the grasp point and the lateral distance to it shrink together, and each alone predicts the step before the closure command. Of the states within 0.5&nbsp;cm of the closure height, 4.5% are 2&nbsp;cm or more off to the side, so the data rarely show a policy which of the two cues to use.</span></li>
+    </ul>
+    <figure class="retrain">
+      <p class="legend-row" aria-hidden="true"><span><i class="dot full"></i>seed 1</span><span><i class="sq full"></i>seed 2</span><span class="unit">change against training without segments (pp)</span></p>
+      <svg id="retrain-svg" role="img" aria-label="OpenVLA-OFT retrained with recovery segments, change against training without them, two seeds: the failure after an approach push falls; the success without pushes falls too."></svg>
+      <figcaption>OpenVLA-OFT retrained with recovery segments, against training without them. Wait: the gripper stays open until the hand is aligned again. Its failure after an approach push falls; for one of the two seeds, segments with the same pushes and no wait lower it as much. Without pushes it succeeds 12.8 and 27.2&nbsp;pp less often (two seeds).</figcaption>
+    </figure>
+    <p class="others">Three intuitive explanations, each tested with an intervention whose outcome it predicts, hold at most in part: denser demonstrations around grasps, on-the-spot correction near objects, and grasp failures sealed during the approach.</p>
+  </div>
+  <div class="sr-only"><table aria-label="OpenVLA-OFT retrained with recovery segments: change against training without them (percentage points), seed 1 and seed 2">
+    <tr><th>Quantity</th><th>Segments</th><th>Seed 1</th><th>Seed 2</th></tr>
+    <tr><td>Failure after an approach push</td><td>wait</td><td>−13.5</td><td>−31.4</td></tr>
+    <tr><td>Failure after an approach push</td><td>no wait</td><td>−12.5</td><td>−5.0</td></tr>
+    <tr><td>Success without pushes</td><td>wait</td><td>−12.8</td><td>−27.2</td></tr>
+    <tr><td>Success without pushes</td><td>no wait</td><td>−28.8</td><td>−10.4</td></tr>
+  </table></div>
+</section>
+
+<!-- ============================================================ fixing: one episode, one correction -->
+<section class="scene fixing" id="fixing" aria-labelledby="fixing-h">
+  <p class="chapter"><b>Fixing</b><span>what a correction can recover</span></p>
+  <div class="scene-head">
+    <h2 id="fixing-h">Corrections are hardest to learn at the grasp.</h2>
+    <p>The policy is frozen. A small residual, trained with reinforcement learning, may change its actions in one 0.8&nbsp;s window, and never the gripper command.</p>
+  </div>
+  <figure class="takes" id="fix-takes" hidden>
+    <div class="takes-grid" id="takes-grid"></div>
+    <div class="takes-ruler" id="takes-ruler" role="slider" tabindex="0" aria-label="Moment of the episode shown in the three pictures" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0" aria-valuetext="start of the clip"><svg aria-hidden="true"></svg></div>
+    <figcaption>One failed episode of OpenVLA-OFT on LIBERO-Long, in simulation, three times from the same step: frozen; corrected in free motion before the second object; corrected at the first closure on it. White outline: the frozen policy&rsquo;s hand. Arrow: the correction, enlarged. Stems: its size per step, against its bound.</figcaption>
+  </figure>
+  <noscript><p class="plain">In this one episode the frozen policy fails. With a correction in a window of free motion before the second object the task succeeds; with a correction in a window on the closure on the second object it fails.</p></noscript>
+</section>
+
+<!-- ============================================================ fixing: the 352 failures -->
+<section class="scene fixwall" id="fixing-gap" aria-labelledby="fixgap-h">
+  <div class="scene-head">
+    <h2 id="fixgap-h">The gap lies at the second grasp.</h2>
+  </div>
+  <div class="fix-grid">
+    <div class="fix-left">
+      <p class="fix-lede">On the 352 failures that reach all four free-motion and grasp windows, the residual learns to rescue 10.3&nbsp;pp fewer at the grasp than in free motion: 17.7&nbsp;pp fewer at the second object, and 3.7&nbsp;pp fewer at the first (<i>p</i>&nbsp;=&nbsp;0.14).</p>
+      <figure class="fix">
+        <svg id="fix-svg" role="img" aria-label="Failures a trained residual rescues beyond an untrained one, by the window in which it may act."></svg>
+        <figcaption>Failures rescued beyond those an untrained residual rescues, in pp of the policy&rsquo;s failures; each window pooled on its own. Five policies, three LIBERO-Long tasks.</figcaption>
+      </figure>
+    </div>
+    <figure class="fwall" id="fix-wall" hidden>
+      <div class="fwall-fields" id="fwall-fields"></div>
+      <figcaption>The 352 failures, eight times. Each dot is one failed episode, in the same place in every field: brighter where the residual rescues it more often. Top: the trained residual. Bottom: an untrained one, which shows what noise alone rescues.</figcaption>
+    </figure>
+  </div>
+  <div class="sr-only"><table aria-label="Learned rescue by window (percentage points of the policy's failures)">
+    <tr><th>Free motion, first object</th><th>Grasp, first object</th><th>Carry, first object</th><th>Release, first object</th><th>Free motion, second object</th><th>Grasp, second object</th><th>Every step</th></tr>
+    <tr><td>+8.3</td><td>+4.6</td><td>+11.0</td><td>+12.6</td><td>+15.2</td><td>−0.3</td><td>+22.7</td></tr>
+  </table></div>
+</section>
+
+<!-- ============================================================ fixing: scale and cause -->
+<section class="scene fixscale" id="fixing-scale" aria-labelledby="fixscale-h">
+  <div class="scene-head">
+    <h2 id="fixscale-h">917 training runs.</h2>
+  </div>
+  <figure class="runs" id="fix-runs" hidden>
+    <div class="runs-plot" id="runs-plot"><canvas id="runs-canvas" role="img" aria-label="One stem per training run of the fixing measure on LIBERO-Long: the share of its failures that its residual rescues, in the order of the windows in an episode."></canvas><div class="runs-labels" id="runs-labels" aria-hidden="true"></div></div>
+    <figcaption>Each stem is one training run on LIBERO-Long (one residual, one window, one policy, one task): 16 iterations of 8 initial states with 8 rollouts each. Height: the share of its failures that the residual rescues; below the line, it succeeds less often than the frozen policy. The released results hold 357,810 evaluation rollouts.</figcaption>
+  </figure>
+  <div class="fixwhy">
+    <h3><span>At the grasp, the needed correction is large.</span> <span>The learned one is small.</span></h3>
+    <ul class="chain fix-chain">
+      <li><b>0.010&ndash;0.027</b><span>action units per dimension: what the residual learns, against a bound of 0.3.</span></li>
+      <li><b>0.5&nbsp;cm</b><span>at most: how far a residual of this size moves the hand at the closure, fed through the same model of the loop. The second-object failures are off by 2.7 to 3.6&nbsp;cm (median).</span></li>
+      <li><b>5.7&ndash;7.7</b><span>standard deviations: how far the needed correction lies outside the exploration noise.</span></li>
+      <li><b>24%</b><span>of their length: what the policy gradients from failures and successes keep when summed at the grasp, against 77% in free motion (OpenVLA-OFT and RynnVLA-002 on two tasks, with the exploration noise held in one direction).</span></li>
+    </ul>
+    <figure class="bound">
+      <svg id="bound-svg" role="img" aria-label="How far a residual moves the hand at the closure, against its size per step: at the learned size, at most 0.5 cm; the second-object failures are off by 2.7 to 3.6 cm."></svg>
+      <figcaption>Hand shift at the closure for a residual of a given size per step, through <a href="#loop">the closed-loop model</a>: in Eq.&nbsp;(1) a residual of <i class="v">u</i> action units adds 5<i class="v">u</i>&nbsp;cm to <i class="v">c<sub>t</sub></i> in every step of its window, and the policy&rsquo;s command pulls the shift back. An upper bound. OpenVLA-OFT and RynnVLA-002 for the failures.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============================================================ the thesis -->
+<section class="scene thesis" aria-label="What this means">
+  <p><span>What an error costs depends on how much of it is left when the gripper closes,</span> <span>not on the contact event itself.</span></p>
+  <p class="remedy">The cause points to the remedy: a faster correction before contact, or a closure that waits for alignment.</p>
+</section>
+
+<!-- ============================================================ reproduce -->
+<section class="scene reproduce" id="reproduce" aria-labelledby="rep-h">
+  <div class="scene-head">
+    <h2 id="rep-h">Run it yourself.</h2>
+  </div>
+  <div class="rep-grid">
+    <ul class="links">
+      <li><a data-link="paper" href="#reproduce"><b>Paper</b><span data-link-text="paper">arXiv preprint</span></a></li>
+      <li><a data-link="code" href="https://github.com/FlowerNeverFade/Not-Where-You-Think" rel="noopener"><b>Code</b><span data-link-text="code">both measures, the model, the tables and figures</span></a></li>
+      <li><a data-link="video" href="#reproduce"><b>Video</b><span data-link-text="video">the finding, in motion</span></a></li>
+    </ul>
+    <div class="quick">
+      <p>The quick start needs no GPU and no simulator: it rebuilds the paper&rsquo;s tables from the released results and checks them against the printed values.</p>
+      <pre class="code" id="quickstart" tabindex="0"><code>git clone <span data-fill="CODE_URL">https://github.com/FlowerNeverFade/Not-Where-You-Think</span>
+cd <span data-fill="REPO_NAME">Not-Where-You-Think</span>
+pip install -e ".[paper]"
+python -m nwyt paper check</code></pre>
+      <p class="quick-more">Running both measures on LIBERO, or on your own policy: see the README.</p>
+    </div>
+    <div class="cite">
+      <div class="cite-head"><h3>Cite</h3><button type="button" class="link" id="copy-bib">Copy BibTeX</button></div>
+      <pre class="code" id="bibtex" tabindex="0"><code>@misc{yang2026notwhere,
+  title         = {Not Where You Think: Which Steps Matter to Robot Policies},
+  author        = {Yang, Haoyun and Huang, Ziheng and Zhou, Ruixi and Wu, Junhao and
+                   Zhou, Xueyang and Ding, Yi and Chen, Yongchao},
+  year          = {2026},
+  eprint        = {<span data-fill="ARXIV_ID">ARXIV_ID</span>},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.RO},
+  url           = {https://arxiv.org/abs/<span data-fill="ARXIV_ID">ARXIV_ID</span>}
+}</code></pre>
+    </div>
+  </div>
+
+  <div class="people">
+    <ul class="authors">
+      <li>Haoyun&nbsp;Yang<sup>1,2</sup></li>
+      <li>Ziheng&nbsp;Huang<sup>1,3</sup></li>
+      <li>Ruixi&nbsp;Zhou<sup>1</sup></li>
+      <li>Junhao&nbsp;Wu<sup>1,4</sup></li>
+      <li>Xueyang&nbsp;Zhou<sup>1,5</sup></li>
+      <li>Yi&nbsp;Ding<sup>1</sup></li>
+      <li>Yongchao&nbsp;Chen<sup>1,*</sup></li>
+    </ul>
+    <ul class="affils">
+      <li><sup>1</sup>Tsinghua University</li>
+      <li><sup>2</sup>Chongqing University</li>
+      <li><sup>3</sup>Zhejiang University</li>
+      <li><sup>4</sup>Dalian University of Technology</li>
+      <li><sup>5</sup>Huazhong University of Science and Technology</li>
+    </ul>
+    <p class="contact"><sup>*</sup>Corresponding author: Yongchao Chen, <a href="mailto:chenyongchao@mail.tsinghua.edu.cn">chenyongchao@mail.tsinghua.edu.cn</a></p>
+  </div>
+</section>
+
+</main>
+
+<script defer src="assets/app.js"></script>
+</body>
+</html>
