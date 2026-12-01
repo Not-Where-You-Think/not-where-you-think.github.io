@@ -2151,6 +2151,203 @@ function bound(data) {
 }
 return {initFix};
 })();
+const __m_watch = (() => {
+// The film.  Without scripts the <video> plays with the browser's own controls.  With scripts the page adds:
+// its own play button (the browser's controls take over once the film has started), the short silent cut that runs
+// in the frame until then, the reel of the film's parts, and a captions switch.
+// Nothing of the film itself is fetched before the visitor starts it (preload="none" in the page).
+const { $, onVisible } = __m_util;
+
+const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+
+function initWatch(man, base) {
+  const video = $('#film-video'), screen = $('#film-screen'), play = $('#film-play'), teaser = $('#film-teaser'),
+    reel = $('#film-reel'), cc = $('#film-cc'), fail = $('#film-fail'), still = $('#film-still');
+  if (!video || !screen || !man) return;
+  const D = man.seconds;
+  let started = false, dead = false;                         // dead: the film cannot play here; nothing else starts in the frame
+
+  // The visitor has asked the browser to save data.  That switch is the only word about the connection the page
+  // listens to: a browser's rating of the connection (effectiveType, downlink) changes from one minute to the next on
+  // the same machine, and the same visitor would get the film sharp one time and soft the next.
+  const frugal = !!navigator.connection && navigator.connection.saveData === true;
+
+  // ---- the short silent cut: in the frame while the frame is in view, until the film starts.
+  // Not with reduced motion, and not for a visitor who saves data: it is a megabyte nobody asked for.
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || frugal;
+  const endTeaser = () => {
+    if (still) still.hidden = true;
+    if (!teaser) return;
+    teaser.pause();
+    if (teaser.getAttribute('src')) { teaser.removeAttribute('src'); teaser.load(); }       // lets go of what it had fetched
+    teaser.hidden = true;
+  };
+
+  // ---- the page's play button stands in for the browser's controls until the film first plays
+  const begin = () => {
+    if (started) return;
+    started = true;
+    endTeaser();
+    if (play) play.hidden = true;
+    video.controls = true;
+    video.removeAttribute('tabindex');
+    screen.classList.add('started', 'settling');
+    // The second click of a double click would land on the film, whose own controls read it as "pause": for a
+    // moment the film takes no clicks, and a press on the frame does not take the focus from it either.
+    const keep = (e) => e.preventDefault();
+    screen.addEventListener('mousedown', keep);
+    setTimeout(() => { screen.classList.remove('settling'); screen.removeEventListener('mousedown', keep); }, 600);
+  };
+  // The film is H.264 with AAC in an MP4.  A browser that plays neither of its files says so in two ways: no <source>
+  // was taken, and it answers "no" when asked.  Only both together count (the first alone is also a passing state).
+  const playable = () => video.canPlayType('video/mp4; codecs="avc1.640028, mp4a.40.2"') !== '';
+  const unplayable = () => video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE && !playable();
+  const failed = () => {                                     // the film cannot be played here, or its file did not arrive
+    dead = true;
+    endTeaser();
+    if (play) play.hidden = true;
+    if (fail) {
+      fail.textContent = playable() ? 'The film did not load. Reload the page to try again.' : 'This browser cannot play the film.';
+      fail.hidden = false;
+    }
+  };
+  const seek = (t) => {
+    if (video.readyState >= 1) video.currentTime = t;
+    else video.addEventListener('loadedmetadata', () => { video.currentTime = t; }, { once: true });
+  };
+  // Narrow screens take the smaller file (the media condition of its <source>).  A visitor who saves data gets it on a
+  // wide screen too.  That choice is made when the visitor starts the film and not before: choosing again means
+  // load(), and after a load() a browser may fetch the start of the file.
+  const small = video.querySelector('source[media]');
+  const idle = () => video.readyState === 0 && video.networkState !== HTMLMediaElement.NETWORK_LOADING;       // nothing of the film is here or on its way
+  const start = (t) => {
+    if (unplayable()) { failed(); return; }
+    if (!started && idle()) {
+      const swap = frugal && small && !matchMedia(small.media).matches;
+      if (swap) small.removeAttribute('media');
+      // The browser chooses again where the choice changes, and where it took no <source> although it can play such
+      // a file: what it reports this time is heard (the listeners below).
+      if (swap || video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) video.load();
+    }
+    begin();
+    if (t != null) seek(t);
+    const p = video.play();
+    if (p && p.catch) p.catch(() => {});
+  };
+  video.addEventListener('play', begin);
+  video.addEventListener('error', failed);
+  // A <source> also reports an error when it is passed over: the smaller file on a wide screen, whose media condition
+  // does not hold.  That is no failure.
+  for (const s of video.querySelectorAll('source')) {
+    s.addEventListener('error', () => { if (!s.media || matchMedia(s.media).matches) failed(); });
+  }
+  video.addEventListener('playing', () => { dead = false; if (fail) fail.hidden = true; });           // it arrived after all
+
+  // The visitor may have started the film with the browser's own controls before this script ran (a slow
+  // connection): then it is theirs already, and neither the button nor the silent cut goes over it.
+  if (!video.paused || video.played.length > 0 || video.currentTime > 0) begin();
+  else if (unplayable()) failed();
+  else if (play) {
+    video.controls = false;
+    video.tabIndex = -1;                                     // without controls the film is not a stop of the Tab key
+    play.hidden = false;
+    let held = false;                                        // Enter or the space bar is down on the button (Enter clicks before it is let go)
+    play.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') held = true; });
+    play.addEventListener('keyup', () => { held = false; });
+    play.addEventListener('blur', () => { held = false; });
+    play.addEventListener('click', () => {
+      const wait = held;
+      held = false;
+      start();
+      // The button is gone now, so the film takes the focus: at once, or, while the key that pressed the button is
+      // still down, when it is let go.  The film's own controls would read that key as "pause".
+      const take = () => { if (started) video.focus({ preventScroll: true }); };
+      if (wait) addEventListener('keyup', take, { once: true, capture: true }); else take();
+    });
+  }
+
+  if (teaser && man.teaser && !calm && !started && !dead) {
+    // It moves by itself for longer than five seconds, so the visitor can stop it: the note in the frame's corner.
+    let stilled = false;
+    const run = () => { const p = teaser.play(); if (p && p.catch) p.catch(() => {}); };
+    teaser.addEventListener('playing', () => { teaser.classList.add('on'); if (still && !started) still.hidden = false; }, { once: true });
+    if (still) still.addEventListener('click', () => {
+      stilled = !stilled;
+      still.textContent = stilled ? 'Play the preview' : 'Pause the preview';      // the label says what a press does
+      if (stilled) teaser.pause(); else run();
+    });
+    onVisible(screen, (vis) => {
+      if (started || dead) return;
+      if (!vis) { teaser.pause(); return; }
+      if (!teaser.getAttribute('src')) { teaser.src = `${base}/${man.teaser}`; teaser.hidden = false; }
+      if (!stilled) run();
+    });
+  }
+
+  // ---- the reel: the parts of the film in proportion to their length; a part plays from its start
+  if (reel && man.parts && man.parts.length) {
+    const parts = man.parts.map((p, i) => ({ t: p.t, name: p.name, end: i + 1 < man.parts.length ? man.parts[i + 1].t : D }));
+    const list = el('ol', 'reel-parts');
+    const buttons = parts.map((p) => {
+      const li = el('li');
+      li.style.flexGrow = String(p.end - p.t);
+      const b = el('button');
+      b.type = 'button';
+      b.setAttribute('aria-label', `Play the film from ${clock(p.t)}: ${p.name}`);
+      b.append(el('span', 'reel-t', clock(p.t)), el('span', 'reel-n', p.name));
+      // A hair after the part's first frame: the caption of the part before ends exactly there, and a browser
+      // that lands on that instant keeps it on screen until the next one.
+      b.addEventListener('click', () => start(p.t + 0.001));
+      li.append(b);
+      list.append(li);
+      return b;
+    });
+    const now = el('i', 'reel-now');
+    now.setAttribute('aria-hidden', 'true');
+    reel.prepend(list, now);
+    const place = () => {
+      const t = video.currentTime || 0;
+      reel.style.setProperty('--at', String(Math.max(0, Math.min(1, t / D))));
+      const k = started ? parts.findIndex((p) => t >= p.t && t < p.end) : -1;
+      buttons.forEach((b, i) => { if (i === k) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+    };
+    let raf = 0;
+    const run = () => { place(); raf = requestAnimationFrame(run); };
+    video.addEventListener('playing', () => { cancelAnimationFrame(raf); run(); });
+    for (const ev of ['pause', 'ended', 'waiting', 'emptied']) video.addEventListener(ev, () => { cancelAnimationFrame(raf); place(); });
+    for (const ev of ['seeking', 'seeked', 'timeupdate', 'loadedmetadata']) video.addEventListener(ev, place);
+    if (!video.paused) run(); else place();
+    reel.hidden = false;
+  }
+
+  // ---- captions: off at first, the film's sentences are in its picture
+  if (cc) {
+    let track = video.textTracks[0] || null;
+    if (location.protocol === 'file:' && man.cues && window.VTTCue) {
+      // opened from disk a browser does not read the caption file: the same cues, from the film's data
+      const t = video.querySelector('track');
+      if (t) t.remove();
+      track = video.addTextTrack('captions', 'English', 'en');
+      for (const [a, b, text] of man.cues) track.addCue(new VTTCue(a, b, text));
+      track.mode = 'disabled';
+    }
+    if (track) {
+      const state = cc.querySelector('span');
+      const sync = () => {
+        const on = track.mode === 'showing';
+        cc.setAttribute('aria-pressed', on ? 'true' : 'false');
+        if (state) state.textContent = on ? 'on' : 'off';
+      };
+      cc.addEventListener('click', () => { track.mode = track.mode === 'showing' ? 'disabled' : 'showing'; sync(); });
+      video.textTracks.addEventListener('change', sync);
+      sync();
+      cc.hidden = false;
+    }
+  }
+}
+return {initWatch};
+})();
 const __m_main = (() => {
 // Boot: data, links from the one config file, then each scene.
 const { $, $$, loadJSON } = __m_util;
@@ -2161,6 +2358,7 @@ const { initWhy } = __m_why;
 const { initLoop } = __m_loop;
 const { initCharts } = __m_charts;
 const { initFix } = __m_fix;
+const { initWatch } = __m_watch;
 
 const isSet = (v) => typeof v === 'string' && v !== '' && !/^[A-Z_]+$/.test(v);
 
@@ -2168,7 +2366,6 @@ function links(cfg) {
   const url = {
     paper: isSet(cfg.ARXIV_ID) ? `https://arxiv.org/abs/${cfg.ARXIV_ID}` : null,
     code: isSet(cfg.CODE_URL) ? cfg.CODE_URL : null,
-    video: isSet(cfg.VIDEO_URL) ? cfg.VIDEO_URL : null,
   };
   for (const a of $$('[data-link]')) {
     const u = url[a.dataset.link];
@@ -2190,6 +2387,9 @@ async function boot() {
   const film = new Film($('#hero-film'), 'assets/film/hero', heroMan);
   film.load(0);
   initHero(data, film);
+  const watch = films.feature           // the film: its reel takes room, so a link to a scene below waits for it too
+    ? loadJSON(`assets/film/${films.feature}`).then((man) => initWatch(man, 'assets/film/feature')).catch((e) => { console.error(e); })
+    : null;
   const state = { ki: 8, listeners: [] };          // the push time is shared by the two scenes that move it (index into sweep.k)
   state.set = (ki, from) => { if (ki === state.ki) return; state.ki = ki; state.listeners.forEach((f) => f(ki, from)); };
   const opt = (name) => (films[name] ? loadJSON(`assets/film/${films[name]}`) : null);
@@ -2199,7 +2399,7 @@ async function boot() {
   initCharts(data, { real: await opt('real'), wall: await opt('wall') });      // the wall of the eight suites reads its numbers from data
   const fix = initFix(data, films).catch((e) => { console.error(e); });      // resolves when its pictures have their size
   const go = toHash();
-  Promise.all([why, fix]).then(go, go).then(() => document.documentElement.classList.add('glide'));
+  Promise.all([why, fix, watch]).then(go, go).then(() => document.documentElement.classList.add('glide'));
 }
 
 // A link to one scene (.../#why): the scenes above it get their height only when they are built, so the page goes to

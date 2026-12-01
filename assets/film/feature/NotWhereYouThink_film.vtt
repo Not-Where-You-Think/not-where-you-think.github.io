@@ -1,0 +1,175 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:03.167
+Which step matters most to a robot policy?
+
+00:00:03.267 --> 00:00:06.000
+The grasp, we assume.
+
+00:00:06.200 --> 00:00:09.033
+Push the hand at the grasp. About 4 cm.
+
+00:00:09.200 --> 00:00:11.000
+It still holds.
+
+00:00:11.200 --> 00:00:14.833
+The same push, 0.4 s earlier.
+
+00:00:15.600 --> 00:00:17.000
+It fails.
+
+00:00:17.133 --> 00:00:21.000
+Success lost: approach 34.1 pp, grasp 13.6 pp
+(six policies, LIBERO-Long)
+
+00:00:21.267 --> 00:00:25.000
+Not where you think:
+which steps matter to robot policies
+
+00:00:25.267 --> 00:00:28.027
+One saved simulator state.
+
+00:00:28.067 --> 00:00:32.000
+Two runs. The only difference:
+one brief push of the hand.
+
+00:00:32.200 --> 00:00:35.093
+Now repeat it, on eight task suites.
+
+00:00:35.133 --> 00:00:40.000
+11,254 saved states on LIBERO-Long alone.
+
+00:00:40.133 --> 00:00:42.660
+Success lost to one push. Free motion: 7.6 pp.
+
+00:00:42.700 --> 00:00:44.193
+Approach: 34.1 pp.
+
+00:00:44.233 --> 00:00:46.160
+Grasp: 13.6 pp.
+
+00:00:46.200 --> 00:00:48.560
+Six policies, 11,254 saved states.
+
+00:00:48.600 --> 00:00:50.000
+Release: 7.3 pp.
+
+00:00:50.267 --> 00:00:53.960
+The cost rises before contact,
+and falls at it (four VLAs).
+
+00:00:54.000 --> 00:00:57.460
+31.3 pp for a push 0.7 s
+before the gripper closes.
+
+00:00:57.500 --> 00:00:59.000
+12.5 pp at the closure.
+
+00:00:59.467 --> 00:01:02.327
+After a push, the policy steers the hand back.
+
+00:01:02.367 --> 00:01:05.160
+Each step, the policy commands
+part of the offset back.
+
+00:01:05.200 --> 00:01:08.593
+The controller carries out 26.5%
+per step; contact holds part back.
+
+00:01:08.633 --> 00:01:11.760
+The hand follows slowly:
+at most 3.9% of the offset per step.
+
+00:01:11.800 --> 00:01:15.967
+The gripper closes once the hand
+looks close. It does not wait.
+
+00:01:16.200 --> 00:01:19.500
+94–98% of the offset is still
+there when the gripper closes.
+
+00:01:19.600 --> 00:01:22.960
+52% of such closures hold the object.
+Without the push: 95%.
+
+00:01:23.000 --> 00:01:26.960
+A model built from these parts predicts it.
+No parameter fitted to the offsets.
+
+00:01:27.000 --> 00:01:30.960
+First seen 0.25–0.5 s before closure,
+offset left: model 89.8%, measured 91.5%.
+
+00:01:31.000 --> 00:01:34.560
+Failure after approach pushes:
+model 31.4%, measured 34.6%. Four VLAs.
+
+00:01:34.600 --> 00:01:39.000
+What an error costs depends on how much
+of it is left when the gripper closes.
+
+00:01:39.200 --> 00:01:42.227
+What can a correction recover?
+
+00:01:42.267 --> 00:01:44.233
+This run fails.
+
+00:01:44.400 --> 00:01:47.227
+Freeze the policy.
+A small network corrects its motion.
+
+00:01:47.267 --> 00:01:49.000
+Only for 0.8 s. Never the gripper.
+
+00:01:49.200 --> 00:01:53.033
+A correction in free motion:
+this run succeeds.
+
+00:01:53.200 --> 00:01:58.000
+A correction at the grasp: it still fails.
+
+00:01:58.133 --> 00:02:00.360
+917 training runs on LIBERO-Long.
+
+00:02:00.400 --> 00:02:03.293
+Corrections are hardest to learn at the grasp.
+
+00:02:03.333 --> 00:02:06.960
+The gap lies at the second grasp:
++15.2 pp before it, −0.3 pp at it.
+
+00:02:07.000 --> 00:02:10.693
+A learned correction moves the hand
+at most 0.5 cm at closure (model).
+
+00:02:10.733 --> 00:02:14.000
+The failures are 2.7–3.6 cm off
+there (median, two policies).
+
+00:02:16.000 --> 00:02:20.233
+Eight task suites. Four benchmarks.
+
+00:02:20.333 --> 00:02:24.000
+The approach costs significantly more on six.
+
+00:02:24.200 --> 00:02:28.227
+And on a real robot: 288 rollouts.
+
+00:02:28.267 --> 00:02:31.000
+Failed, of 96 each:
+approach 16, grasp 4, carry 10.
+
+00:02:31.267 --> 00:02:32.993
+The cause points to the remedy:
+
+00:02:33.033 --> 00:02:37.000
+a faster correction before contact,
+or a closure that waits for alignment.
+
+00:02:37.267 --> 00:02:40.660
+Not where you think:
+which steps matter to robot policies
+
+00:02:40.700 --> 00:02:45.000
+not-where-you-think.github.io
+
