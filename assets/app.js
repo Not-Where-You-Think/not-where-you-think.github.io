@@ -2510,13 +2510,19 @@ async function boot() {
   // they would take part of the connection from it: on a slow one the film starts late and stops to wait.  So they
   // wait for the film, unless the hero itself is on screen.  On screen means below the page's bar: opened at the
   // film's address, the last few pixels of the hero can lie under the bar in a window that is not tall, and that is
-  // not the hero being looked at.
+  // not the hero being looked at.  Nor is the hero on screen while the film fills the screen: the page under it is
+  // laid out for the whole screen then, the hero is as tall as the screen and reaches into the window's box, but
+  // nobody sees it.
   const feature = $('#film-video'), heroBox = $('#top');
   if (feature && heroBox) {
     let heroSeen = true;
-    const share = () => film.hold(!feature.paused && !feature.ended && !heroSeen);
-    onVisible(heroBox, (vis) => { heroSeen = vis; share(); }, '-96px 0px 0px 0px');
+    const full = () => (document.fullscreenElement || document.webkitFullscreenElement) === feature;
+    const share = () => film.hold(!feature.paused && !feature.ended && (!heroSeen || full()));
+    // "The hero has come into view" is believed a moment later: when the film goes to full screen or leaves it, the
+    // window's size changes a moment before or after the browser says so, and in between the hero seems to be in view.
+    onVisible(heroBox, (vis) => { heroSeen = vis; if (vis) setTimeout(share, 250); else share(); }, '-96px 0px 0px 0px');
     for (const ev of ['play', 'pause', 'ended', 'emptied']) feature.addEventListener(ev, share);
+    for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { if (full()) share(); else setTimeout(share, 250); });
   }
   const state = { ki: 8, listeners: [] };          // the push time is shared by the two scenes that move it (index into sweep.k)
   state.set = (ki, from) => { if (ki === state.ki) return; state.ki = ki; state.listeners.forEach((f) => f(ki, from)); };
