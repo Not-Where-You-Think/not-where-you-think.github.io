@@ -33,6 +33,8 @@ svg{display:block}
 :focus{outline:none}
 :focus-visible{outline:2px solid var(--bone);outline-offset:3px}
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* the same for a heading that is for screen readers only: unlike .sr-only (tables that the page shows when scripts are off) it is never shown */
+.vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .skip{position:absolute;left:var(--m);top:-60px;z-index:50;background:var(--bone);color:#141312;padding:10px 14px;text-decoration:none;font-weight:600}
 .skip:focus{top:12px}
 
@@ -320,9 +322,11 @@ input.rule:focus-visible{outline:2px solid var(--bone);outline-offset:4px}
 .thesis .remedy{margin-top:clamp(22px,4vh,44px);font-size:clamp(19px,1.9vw,30px);line-height:1.25;font-weight:500;letter-spacing:0;margin-left:0;color:var(--ash);max-width:26em}
 
 /* ------------------------------------------------------------ the film */
-/* The frame is as large as fits the window below the bar, with its reel: a link to the film (#film) opens with all of it in view. */
-.cinema{--room:164px;--fit:calc((100vh - var(--room))*16/9);width:min(100%,max(280px,var(--fit)));margin:60px 0 0;scroll-margin-top:96px}   /* 60px: opened by its link, the lede above is wholly behind the bar */
-@supports (height:100svh){.cinema{--fit:calc((100svh - var(--room))*16/9)}}
+/* A frame smaller than the window, with no heading over it.  The visitor who wants the film large uses the browser's
+   own full screen: the button in the film's controls, or a double click on the picture.  The frame is never taller
+   than 62% of the window, so the page goes on in view below it; a link to the film (#film) opens with all of it in view. */
+.cinema{--cap:calc(62vh*16/9);width:min(100%,640px,max(280px,var(--cap)));scroll-margin-top:96px}
+@supports (height:100svh){.cinema{--cap:calc(62svh*16/9)}}
 .screen{position:relative;aspect-ratio:16/9;background:#000;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
 .screen video{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain;background:#000}
 .screen video:focus-visible{outline-offset:-4px}                 /* inside the frame: the frame clips what is outside it */
@@ -331,14 +335,14 @@ input.rule:focus-visible{outline:2px solid var(--bone);outline-offset:4px}
 .screen.shifting video{background:transparent}                  /* for that time the film's box lets it through where the browser paints no picture */
 /* the line that says why the picture stands still: under the middle of the frame, where a browser draws its own
    waiting sign, and above the browser's controls also in a frame that is not tall */
-.screen-shift{position:absolute;left:50%;top:calc(50% + min(60px,50% - 62px));transform:translate(-50%,-50%);width:max-content;max-width:calc(100% - 32px);padding:7px 14px 6px;border-radius:999px;
+.screen-shift{position:absolute;left:50%;top:calc(50% + min(60px,50% - 78px));transform:translate(-50%,-50%);width:max-content;max-width:calc(100% - 32px);padding:7px 14px 6px;border-radius:999px;
   background:rgba(0,0,0,.72);font-stretch:var(--data);font-weight:600;font-size:15px;text-align:center;pointer-events:none}
 .screen-teaser{opacity:0;transition:opacity .6s;pointer-events:none}
 .screen-teaser.on{opacity:1}
 .screen-play{position:absolute;inset:0;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;cursor:pointer;
   background:radial-gradient(closest-side,rgba(0,0,0,.42),rgba(0,0,0,0) 62%)}
 .screen-play:focus-visible{outline-offset:-6px}
-.screen-disc{width:clamp(60px,6.4vw,92px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;color:var(--bone);background:rgba(0,0,0,.66);
+.screen-disc{width:clamp(56px,4.6vw,72px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;color:var(--bone);background:rgba(0,0,0,.66);
   box-shadow:inset 0 0 0 1.5px var(--bone);transition:background .16s,color .16s,transform .36s var(--ease)}
 .screen-disc svg{width:44%;height:44%;display:block;margin-left:5%}
 .screen-play:hover .screen-disc,.screen-play:focus-visible .screen-disc{background:var(--bone);color:#000;transform:scale(1.06)}
@@ -350,32 +354,34 @@ input.rule:focus-visible{outline:2px solid var(--bone);outline-offset:4px}
   background:rgba(0,0,0,.82);font-size:15px;font-weight:500;text-align:center}
 video::cue{font-family:Archivo,"Helvetica Neue",Arial,sans-serif;font-weight:500;color:#f2efe9;background:rgba(0,0,0,.78)}
 
-/* the reel: the film's parts in proportion to their length */
-.reel{position:relative;margin-top:14px;--at:0;--cc:92px}            /* --cc: room at the right end for the captions switch, so it lies over no part */
-.reel-parts{display:flex;list-style:none;border-top:1px solid var(--dust);margin-right:var(--cc)}
-.reel-parts li{flex:1 1 0;min-width:0;position:relative}
-.reel-parts li::before{content:"";position:absolute;left:0;top:-7px;width:1px;height:7px;background:var(--dust)}
-.reel-parts button{display:block;width:100%;text-align:left;padding:9px 10px 6px 0;color:var(--ash);font-stretch:var(--data);font-weight:500;font-size:14px;line-height:1.25;cursor:pointer;transition:color .16s}
+/* the reel: the film's parts.  Below the frame it is a list, one part to a line, the switch for the captions under it. */
+.reel{position:relative;margin-top:14px;--at:0}
+.reel-parts{list-style:none}
+.reel-parts li{position:relative;border-top:1px solid var(--line)}
+.reel-parts button{display:flex;gap:14px;align-items:baseline;width:100%;text-align:left;padding:11px 0 10px;color:var(--ash);font-stretch:var(--data);font-weight:500;font-size:14px;line-height:1.25;cursor:pointer;transition:color .16s}
 .reel-parts button:hover,.reel-parts button[aria-current]{color:var(--bone)}
-.reel-t{display:block;font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--dust)}
-.reel-n{display:block}
+.reel-t{flex:0 0 2.6em;font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--dust)}
 .reel-parts button:hover .reel-n{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
-.reel-now{position:absolute;top:-7px;left:calc(var(--at)*(100% - var(--cc)));width:1px;height:8px;background:var(--bone);pointer-events:none;opacity:0;transition:opacity .3s}
-.reel-now::after{content:"";position:absolute;left:-4px;top:-5px;width:9px;height:9px;border-radius:50%;background:var(--bone)}
-.started+.reel .reel-now{opacity:1}
-.reel-cc{position:absolute;right:0;top:-8px;z-index:1;padding:8px 0 8px 14px;font-size:13.5px;line-height:1.25;white-space:nowrap}   /* at the end of the reel's line, in the room kept for it */
+.reel-now{display:none}
+.reel-cc{display:block;margin:6px 0 0 auto;padding:8px 0 8px 14px;font-size:15px;line-height:1.25;white-space:nowrap}
 .reel-cc span{color:var(--bone)}
 
-/* The frame is as wide as the window is high.  Where it can be narrow (a narrow window, or a short one) the reel is a
-   list below it, one part to a line, and the switch for the captions stands below the list. */
-@media (max-width:959px),(max-height:649px){
-  .cinema{--room:108px}                          /* only the frame has to fit the window */
-  .reel-parts{display:block;border-top:0;margin-right:0}
-  .reel-parts li{border-top:1px solid var(--line)}
-  .reel-parts li::before,.reel-now{display:none}
-  .reel-parts button{display:flex;gap:14px;align-items:baseline;padding:11px 0 10px}
-  .reel-t{flex:0 0 2.6em}
-  .reel-cc{position:static;display:block;margin:6px 0 0 auto;padding:8px 0 8px 14px;font-size:15px}
+/* A window wide enough: the parts stand beside the frame, as a ruler of the film's time that runs down its side.
+   Each part is as tall as it is long (the script gives each its length), a mark moves down the ruler as the film
+   plays, and the switch for the captions stands at its foot, in the room kept for it (--cc). */
+@media (min-width:960px) and (min-height:440px){
+  .cinema{--gap:clamp(24px,3vw,44px);--cc:44px;display:flex;align-items:flex-start;gap:var(--gap);width:auto}
+  .screen{flex:0 0 auto;width:min((100% - var(--gap))*2/3,var(--cap))}
+  .reel{flex:1 1 0;min-width:0;max-width:26em;align-self:stretch;margin-top:0;display:flex;flex-direction:column}
+  .reel-parts{flex:1 1 0;min-height:0;display:flex;flex-direction:column;border-left:1px solid var(--dust)}
+  .reel-parts li{flex:1 1 0;min-height:0;display:flex;flex-direction:column;border-top:0}
+  .reel-parts li::before{content:"";position:absolute;left:0;top:0;width:7px;height:1px;background:var(--dust)}
+  .reel-parts button{flex:1 1 auto;padding:7px 0 0 18px;font-size:clamp(14px,1.05vw,17px)}
+  .reel-t{font-size:clamp(12.5px,.92vw,15px)}
+  .reel-now{display:block;position:absolute;left:0;top:calc(var(--at)*(100% - var(--cc)));width:8px;height:1px;background:var(--bone);pointer-events:none;opacity:0;transition:opacity .3s}
+  .reel-now::after{content:"";position:absolute;left:-4px;top:-4px;width:9px;height:9px;border-radius:50%;background:var(--bone)}
+  .started+.reel .reel-now{opacity:1}
+  .reel-cc{flex:0 0 auto;box-sizing:border-box;height:var(--cc);align-self:flex-start;margin:0;padding:calc(var(--cc) - 1.25em - 4px) 0 4px 18px;font-size:13.5px}
 }
 
 /* ------------------------------------------------------------ reproduce */

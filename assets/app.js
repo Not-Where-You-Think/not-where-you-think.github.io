@@ -2508,12 +2508,14 @@ async function boot() {
     : null;
   // The hero's frames load in the background, six at a time, for some megabytes.  While the film further down plays
   // they would take part of the connection from it: on a slow one the film starts late and stops to wait.  So they
-  // wait for the film, unless the hero itself is on screen.
+  // wait for the film, unless the hero itself is on screen.  On screen means below the page's bar: opened at the
+  // film's address, the last few pixels of the hero can lie under the bar in a window that is not tall, and that is
+  // not the hero being looked at.
   const feature = $('#film-video'), heroBox = $('#top');
   if (feature && heroBox) {
     let heroSeen = true;
     const share = () => film.hold(!feature.paused && !feature.ended && !heroSeen);
-    onVisible(heroBox, (vis) => { heroSeen = vis; share(); });
+    onVisible(heroBox, (vis) => { heroSeen = vis; share(); }, '-96px 0px 0px 0px');
     for (const ev of ['play', 'pause', 'ended', 'emptied']) feature.addEventListener(ev, share);
   }
   const state = { ki: 8, listeners: [] };          // the push time is shared by the two scenes that move it (index into sweep.k)

@@ -85,12 +85,10 @@
 </section>
 
 <!-- ============================================================ the film -->
-<!-- Plays in the page.  preload="none": nothing of the film is fetched before the visitor starts it. -->
+<!-- Plays in the page.  preload="none": nothing of the film is fetched before the visitor starts it.
+     The scene has no heading on screen: a frame smaller than the window, the film's parts beside it. -->
 <section class="scene watch" aria-labelledby="film-h">
-  <div class="scene-head">
-    <h2 id="film-h">Watch the film.</h2>
-    <p>The paper in 2&nbsp;min 45&nbsp;s, with sound.</p>
-  </div>
+  <h2 class="vh" id="film-h">The film</h2>
   <figure class="cinema" id="film">
     <div class="screen" id="film-screen">
       <video id="film-video" controls playsinline preload="none" poster="assets/film/feature/poster.webp" aria-label="The film: Not where you think. 2 minutes 45 seconds, with sound">
